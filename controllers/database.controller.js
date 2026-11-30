@@ -1,4 +1,4 @@
-import { Op } from "sequelize";
+import { Op, Sequelize, where } from "sequelize";
 import {
   Color,
   Element,
@@ -87,10 +87,10 @@ export const DatabaseController = {
     };
 
     // Campos que soportan filtro por rango
-    const rangeFields = new Set(["num_parts", "cantidad", "year"]);
+    const rangeFields = new Set(["num_parts"]);
 
-    // Campos que buscan coincidencia exacta (números)
-    const exactMatchFields = new Set(["operation_id", "task", "year"]);
+    // Campos por número
+    const numberFields = new Set(["cantidad", "year", "task"]);
 
     // Campos booleanos
     const booleanFields = new Set(["pedido", "completo"]);
@@ -174,14 +174,20 @@ export const DatabaseController = {
             filterValue === true || filterValue === "true";
         }
         // ✅ CASO 3: Numéricos exactos (si envían un número directo)
-        else if (exactMatchFields.has(filterKey)) {
-          const numValue = Number(filterValue);
-          if (!isNaN(numValue)) {
-            const finalKey = sequelizeKey.startsWith("$")
-              ? `${sequelizeKey}$`
-              : sequelizeKey;
-            whereClause[finalKey] = numValue;
-          }
+        else if (numberFields.has(filterKey)) {
+          const finalKey = sequelizeKey.startsWith("$")
+            ? `${sequelizeKey}$`
+            : sequelizeKey;
+
+          whereClause[finalKey] = Sequelize.where(
+            Sequelize.cast(
+              Sequelize.col(sequelizeKey.replace(/^\$|\$$/g, "")),
+              "TEXT",
+            ),
+            {
+              [Op.iLike]: `%${filterValue}%`,
+            },
+          );
         }
         // ✅ CASO 4: Texto (búsqueda parcial)
         else {
