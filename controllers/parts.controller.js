@@ -45,12 +45,6 @@ const getCachedPartColors = async (part_num) => {
         hasMore = false;
       }
     } catch (error) {
-      if (error.response?.status === 429) {
-        const retryAfter = error.response.headers["retry-after"] || 2;
-        console.warn(`Rate limited (429). Esperando ${retryAfter} segundos...`);
-        await new Promise((resolve) => setTimeout(resolve, retryAfter * 1000));
-        continue;
-      }
       throw error;
     }
   }
@@ -106,16 +100,6 @@ const getCachedPartSets = async (part_num, color_id) => {
           hasMore = false;
         }
       } catch (error) {
-        if (error.response?.status === 429) {
-          const retryAfter = error.response.headers["retry-after"] || 2;
-          console.warn(
-            `Rate limited (429). Esperando ${retryAfter} segundos...`,
-          );
-          await new Promise((resolve) =>
-            setTimeout(resolve, retryAfter * 1000),
-          );
-          continue;
-        }
         throw error;
       }
     }

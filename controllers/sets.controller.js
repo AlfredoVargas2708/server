@@ -58,12 +58,6 @@ const getCachedSetColors = async (set_num) => {
         hasMore = false;
       }
     } catch (error) {
-      if (error.response?.status === 429) {
-        const retryAfter = error.response.headers["retry-after"] || 2;
-        console.warn(`Rate limited (429). Esperando ${retryAfter} segundos...`);
-        await new Promise((resolve) => setTimeout(resolve, retryAfter * 1000));
-        continue;
-      }
       throw error;
     }
   }
@@ -227,16 +221,6 @@ export const SetsController = {
             hasMore = false;
           }
         } catch (error) {
-          if (error.response?.status === 429) {
-            const retryAfter = error.response.headers["retry-after"] || 2;
-            console.warn(
-              `Rate limited (429). Esperando ${retryAfter} segundos...`,
-            );
-            await new Promise((resolve) =>
-              setTimeout(resolve, retryAfter * 1000),
-            );
-            continue;
-          }
           throw error;
         }
       }
@@ -373,16 +357,6 @@ export const SetsController = {
           hasMore = false;
         }
       } catch (error) {
-        if (error.response?.status === 429) {
-          const retryAfter = error.response.headers["retry-after"] || 2;
-          console.warn(
-            `Rate limited (429). Esperando ${retryAfter} segundos...`,
-          );
-          await new Promise((resolve) =>
-            setTimeout(resolve, retryAfter * 1000),
-          );
-          continue;
-        }
         throw error;
       }
     }

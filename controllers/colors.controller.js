@@ -38,19 +38,6 @@ export const ColorsController = {
           hasMore = false;
         }
       } catch (error) {
-        // Si es error 429, esperar más tiempo y reintentar
-        if (error.response?.status === 429) {
-          const retryAfter = error.response.headers["retry-after"] || 5;
-          console.warn(
-            `Rate limited (429). Esperando ${retryAfter} segundos...`,
-          );
-          await new Promise((resolve) =>
-            setTimeout(resolve, retryAfter * 1000),
-          );
-          // Reintentar la misma página
-          continue;
-        }
-        // Si es otro error, lanzarlo
         throw error;
       }
     }

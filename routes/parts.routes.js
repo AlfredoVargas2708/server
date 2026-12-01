@@ -3,7 +3,7 @@ import { PartsController } from "../controllers/parts.controller.js";
 
 const partsRouter = Router();
 
-partsRouter.get("/colors", async (req, res) => {
+partsRouter.get("/colors", async (req, res, next) => {
   try {
     const { part_num, page = 1, page_size = 10, color_id = null } = req.query;
 
@@ -19,12 +19,11 @@ partsRouter.get("/colors", async (req, res) => {
 
     return res.status(200).json(partColors);
   } catch (error) {
-    console.error("Error al obtener los colores de la pieza:", error);
-    return res.status(500).json({ error: "Error Interno Del Servidor" });
+    next(error);
   }
 });
 
-partsRouter.get("/sets", async (req, res) => {
+partsRouter.get("/sets", async (req, res, next) => {
   try {
     const {
       part_num,
@@ -51,8 +50,7 @@ partsRouter.get("/sets", async (req, res) => {
 
     return res.status(200).json(partSets);
   } catch (error) {
-    console.error("Error al obtener los colores de la pieza:", error);
-    return res.status(500).json({ error: "Error Interno Del Servidor" });
+    next(error);
   }
 });
 

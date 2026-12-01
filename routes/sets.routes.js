@@ -3,7 +3,7 @@ import { SetsController } from "../controllers/sets.controller.js";
 
 const setsRouter = Router();
 
-setsRouter.get("/set", async (req, res) => {
+setsRouter.get("/set", async (req, res, next) => {
   try {
     const { set_num } = req.query;
 
@@ -11,15 +11,13 @@ setsRouter.get("/set", async (req, res) => {
       return res.status(400).json({ error: "Falta el campo set_num" });
 
     const set = await SetsController.getSet(set_num);
-
     return res.status(200).json(set);
   } catch (error) {
-    console.error("Error al obtener el set:", error);
-    return res.status(500).json({ error: "Error Interno Del Servidor" });
+    next(error);
   }
 });
 
-setsRouter.get("/parts", async (req, res) => {
+setsRouter.get("/parts", async (req, res, next) => {
   try {
     const {
       set_num,
@@ -44,12 +42,11 @@ setsRouter.get("/parts", async (req, res) => {
 
     return res.status(200).json(partsSet);
   } catch (error) {
-    console.error("Error al obtener las piezas del set:", error);
-    return res.status(500).json({ error: "Error Interno Del Servidor" });
+    next(error);
   }
 });
 
-setsRouter.get("/set-colors", async (req, res) => {
+setsRouter.get("/set-colors", async (req, res, next) => {
   try {
     const { set_num } = req.query;
 
@@ -57,15 +54,13 @@ setsRouter.get("/set-colors", async (req, res) => {
       return res.status(400).json({ error: "Falta el campo de set_num" });
 
     const colores = await SetsController.getSetColors(set_num);
-
     return res.status(200).json(colores);
   } catch (error) {
-    console.error("Error al obtener los colores de las piezas del set:", error);
-    return res.status(500).json({ error: "Error Interno Del Servidor" });
+    next(error);
   }
 });
 
-setsRouter.get("/minifigs", async (req, res) => {
+setsRouter.get("/minifigs", async (req, res, next) => {
   try {
     const { set_num, page = 1, page_size = 10 } = req.query;
 
@@ -80,12 +75,11 @@ setsRouter.get("/minifigs", async (req, res) => {
 
     return res.status(200).json(minifigsSet);
   } catch (error) {
-    console.error("Error al obtener las minifiguras del set:", error);
-    return res.status(500).json({ error: "Error Interno Del Servidor" });
+    next(error);
   }
 });
 
-setsRouter.get("/quantity-part", async (req, res) => {
+setsRouter.get("/quantity-part", async (req, res, next) => {
   try {
     const { set_num, element_id } = req.query;
 
@@ -101,12 +95,11 @@ setsRouter.get("/quantity-part", async (req, res) => {
 
     return res.status(200).json(quantity);
   } catch (error) {
-    console.error("Error al obtener la cantidad de la pieza en el set:", error);
-    return res.status(500).json({ error: "Error Interno Servidor" });
+    next(error);
   }
 });
 
-setsRouter.get("/instructions", async (req, res) => {
+setsRouter.get("/instructions", async (req, res, next) => {
   try {
     const { set_num } = req.query;
 
@@ -123,12 +116,11 @@ setsRouter.get("/instructions", async (req, res) => {
 
     return res.status(200).json(instructions);
   } catch (error) {
-    console.error("Error al obtener las intrsucciones:", error);
-    return res.status(500).json({ error: "Error Interno Del Servidor" });
+    next(error);
   }
 });
 
-setsRouter.put("/create", async (req, res) => {
+setsRouter.put("/create", async (req, res, next) => {
   try {
     const body = req.body;
 
@@ -138,11 +130,9 @@ setsRouter.put("/create", async (req, res) => {
         .json({ error: "Falta el elemento completo para crear fila" });
 
     const setData = await SetsController.createSet(body);
-
     return res.status(201).json(setData);
   } catch (error) {
-    console.error("Error al crear nuevo set:", error);
-    return res.status(500).json({ error: "Error Interno Del Servidor" });
+    next(error);
   }
 });
 

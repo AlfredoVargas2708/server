@@ -37,25 +37,10 @@ const getRetryDelay = (retryCount, retryAfterHeader) => {
   return INITIAL_BACKOFF_MS * Math.pow(2, retryCount) + jitter;
 };
 
-// Wrapper reutilizable con manejo de Rate Limit (429)
+// Wrapper reutilizable - lanza errores directamente al middleware
 async function fetchWithRetry(endpoint, params = {}) {
-  for (let retryCount = 0; retryCount < MAX_RETRIES; retryCount++) {
-    try {
-      const { data } = await api.get(endpoint, { params });
-      return data;
-    } catch (error) {
-      if (error.response?.status === 429 && retryCount < MAX_RETRIES - 1) {
-        const retryAfter = error.response.headers["retry-after"];
-        const delay = getRetryDelay(retryCount, retryAfter);
-        console.warn(
-          `Rate limited (429) en ${endpoint}. Reintento ${retryCount + 1}/${MAX_RETRIES} en ${delay}ms...`,
-        );
-        await sleep(delay);
-      } else {
-        throw error;
-      }
-    }
-  }
+  const { data } = await api.get(endpoint, { params });
+  return data;
 }
 
 export const ThemesController = {
