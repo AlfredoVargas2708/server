@@ -116,11 +116,30 @@ function filtrarInstruccionesLego(instructions) {
   const unicas = new Map();
 
   const getTomo = (item) => {
+    // Buscar el patrón "BOOK X/Y" o "BOOK X" o "PAGE X/Y" o "PAGE X"
+    const bookMatch = item.description.match(/BOOK\s+(\d+)(?:\/(\d+))?/i);
+    if (bookMatch) {
+      const actual = parseInt(bookMatch[1], 10);
+      const total = bookMatch[2] ? parseInt(bookMatch[2], 10) : 1;
+      return { actual, total };
+    }
+    
+    // Si no encuentra BOOK, intentar con PAGE
+    const pageMatch = item.description.match(/PAGE\s+(\d+)(?:\/(\d+))?/i);
+    if (pageMatch) {
+      const actual = parseInt(pageMatch[1], 10);
+      const total = pageMatch[2] ? parseInt(pageMatch[2], 10) : 1;
+      return { actual, total };
+    }
+    
+    // Fallback: buscar cualquier patrón "X/Y" (antiguo comportamiento)
     const matches = [...item.description.matchAll(/(\d+)\/(\d+)/g)];
     const last = matches.at(-1);
-    return last
-      ? { actual: parseInt(last[1], 10), total: parseInt(last[2], 10) }
-      : null;
+    if (last) {
+      return { actual: parseInt(last[1], 10), total: parseInt(last[2], 10) };
+    }
+    
+    return null;
   };
 
   validas.forEach((item) => {

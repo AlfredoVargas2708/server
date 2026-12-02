@@ -32,6 +32,7 @@ partsRouter.get("/sets", async (req, res, next) => {
       page_size = 5,
       theme_id,
       set_num,
+      year
     } = req.query;
 
     if (!part_num || !color_id)
@@ -46,6 +47,7 @@ partsRouter.get("/sets", async (req, res, next) => {
       page_size,
       theme_id,
       set_num,
+      year
     );
 
     return res.status(200).json(partSets);

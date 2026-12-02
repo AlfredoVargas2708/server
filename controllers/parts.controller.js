@@ -219,7 +219,7 @@ export const PartsController = {
     });
   },
 
-  async getPartSets(part_num, color_id, page, page_size, theme_id, set_num) {
+  async getPartSets(part_num, color_id, page, page_size, theme_id, set_num, year) {
     const pageNumber = Math.max(parseInt(page, 10) || 1, 1);
     const pageSize = Math.max(parseInt(page_size, 10) || 1000, 1);
 
@@ -229,15 +229,18 @@ export const PartsController = {
       .trim()
       .toLowerCase();
     const hasSetFilter = setFilter !== "";
+    const yearFilter = parseInt(year, 10);
+    const hasYearFilter = !Number.isNaN(yearFilter);
 
-    if (hasThemeFilter || hasSetFilter) {
+    if (hasThemeFilter || hasSetFilter || hasYearFilter) {
       const allSets = await getCachedPartSets(part_num, color_id);
 
       // Si vienen ambos filtros, el set debe cumplir los dos
       const foundSets = allSets.filter(
         (set) =>
           (!hasThemeFilter || set.theme_id === themeFilter) &&
-          (!hasSetFilter || set.set_num.toLowerCase().includes(setFilter)),
+          (!hasSetFilter || set.set_num.toLowerCase().includes(setFilter)) &&
+          (!hasYearFilter || set.year === yearFilter),
       ).map((set) => ({
         ...set,
         set_num: normalizeSet(set.set_num)
