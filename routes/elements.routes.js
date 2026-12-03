@@ -1,9 +1,10 @@
 import { Router } from "express";
 import { ElementsController } from "../controllers/elements.controller.js";
+import { verificarToken } from "../middleware/validationToken.js";
 
 const elementsRouter = Router();
 
-elementsRouter.get("/element", async (req, res, next) => {
+elementsRouter.get("/element", verificarToken, async (req, res, next) => {
   try {
     const { element_id } = req.query;
 
@@ -19,7 +20,7 @@ elementsRouter.get("/element", async (req, res, next) => {
   }
 });
 
-elementsRouter.put("/create", async (req, res, next) => {
+elementsRouter.put("/create", verificarToken, async (req, res, next) => {
   try {
     const body = req.body;
 

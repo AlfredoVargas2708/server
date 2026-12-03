@@ -1,10 +1,11 @@
 import { Router } from "express";
 import { sequelize } from "../database/models.js";
 import { DatabaseController } from "../controllers/database.controller.js";
+import { verificarToken } from "../middleware/validationToken.js";
 
 const databaseRouter = Router();
 
-databaseRouter.get("/test", async (req, res, next) => {
+databaseRouter.get("/test", verificarToken, async (req, res, next) => {
   try {
     await sequelize.authenticate();
     return res
@@ -15,7 +16,7 @@ databaseRouter.get("/test", async (req, res, next) => {
   }
 });
 
-databaseRouter.post("/create", async (req, res, next) => {
+databaseRouter.post("/create", verificarToken, async (req, res, next) => {
   try {
     const body = req.body;
     await DatabaseController.createOperacion(body);
@@ -25,7 +26,7 @@ databaseRouter.post("/create", async (req, res, next) => {
   }
 });
 
-databaseRouter.get("/", async (req, res, next) => {
+databaseRouter.get("/", verificarToken, async (req, res, next) => {
   try {
     const {
       sortOrder = "ASC",
@@ -68,7 +69,7 @@ databaseRouter.get("/", async (req, res, next) => {
   }
 });
 
-databaseRouter.put("/status/:id", async (req, res, next) => {
+databaseRouter.put("/status/:id", verificarToken, async (req, res, next) => {
   try {
     const { id } = req.params;
     const body = req.body;
@@ -79,7 +80,7 @@ databaseRouter.put("/status/:id", async (req, res, next) => {
   }
 });
 
-databaseRouter.put("/edit-operation/:id", async (req, res, next) => {
+databaseRouter.put("/edit-operation/:id", verificarToken, async (req, res, next) => {
   try {
     const { id } = req.params;
     const { field, value } = req.body;
@@ -96,7 +97,7 @@ databaseRouter.put("/edit-operation/:id", async (req, res, next) => {
   }
 });
 
-databaseRouter.delete("/delete-operation/:id", async (req, res, next) => {
+databaseRouter.delete("/delete-operation/:id", verificarToken, async (req, res, next) => {
   try {
     const { id } = req.params;
     await DatabaseController.deleteOperation(id);

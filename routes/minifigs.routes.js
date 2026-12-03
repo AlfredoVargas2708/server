@@ -1,9 +1,10 @@
 import { Router } from "express";
 import { MinifigsController } from "../controllers/minifigs.controller.js";
+import { verificarToken } from "../middleware/validationToken.js";
 
 const minifigsRouter = Router();
 
-minifigsRouter.get("/parts", async (req, res, next) => {
+minifigsRouter.get("/parts", verificarToken, async (req, res, next) => {
   try {
     const { set_num, page = 1, page_size = 5 } = req.query;
 
@@ -22,7 +23,7 @@ minifigsRouter.get("/parts", async (req, res, next) => {
   }
 });
 
-minifigsRouter.get("/sets", async (req, res, next) => {
+minifigsRouter.get("/sets", verificarToken, async (req, res, next) => {
   try {
     const { set_num, page = 1, page_size = 5 } = req.query;
 
@@ -41,7 +42,7 @@ minifigsRouter.get("/sets", async (req, res, next) => {
   }
 });
 
-minifigsRouter.get("/", async (req, res, next) => {
+minifigsRouter.get("/", verificarToken, async (req, res, next) => {
   try {
     const { set_num } = req.query;
 

@@ -7,6 +7,7 @@ import setsRouter from "./sets.routes.js";
 import themesRouter from "./themes.routes.js";
 import minifigsRouter from "./minifigs.routes.js";
 import databaseRouter from "./database.routes.js";
+import loginRouter from "./login.routes.js";
 
 const api = Router();
 
@@ -18,5 +19,6 @@ api.use("/sets", setsRouter);
 api.use("/themes", themesRouter);
 api.use("/minifigs", minifigsRouter);
 api.use("/database", databaseRouter);
+api.use("/login", loginRouter);
 
 export default api;

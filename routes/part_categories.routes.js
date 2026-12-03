@@ -1,9 +1,10 @@
 import { Router } from "express";
 import { PartCategoriesController } from "../controllers/part_categories.controller.js";
+import { verificarToken } from "../middleware/validationToken.js";
 
 const partCategoriesRouter = Router();
 
-partCategoriesRouter.get("/", async (_, res, next) => {
+partCategoriesRouter.get("/", verificarToken, async (_, res, next) => {
   try {
     const categories = await PartCategoriesController.getPartCategories();
     return res.status(200).json(categories);
@@ -12,7 +13,7 @@ partCategoriesRouter.get("/", async (_, res, next) => {
   }
 });
 
-partCategoriesRouter.get("/category", async (req, res, next) => {
+partCategoriesRouter.get("/category", verificarToken, async (req, res, next) => {
   try {
     const { part_cat_id } = req.query;
 

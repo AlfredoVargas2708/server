@@ -1,9 +1,10 @@
 import { Router } from "express";
 import { SetsController } from "../controllers/sets.controller.js";
+import { verificarToken } from "../middleware/validationToken.js";
 
 const setsRouter = Router();
 
-setsRouter.get("/set", async (req, res, next) => {
+setsRouter.get("/set", verificarToken, async (req, res, next) => {
   try {
     const { set_num } = req.query;
 
@@ -17,7 +18,7 @@ setsRouter.get("/set", async (req, res, next) => {
   }
 });
 
-setsRouter.get("/parts", async (req, res, next) => {
+setsRouter.get("/parts", verificarToken, async (req, res, next) => {
   try {
     const {
       set_num,
@@ -46,7 +47,7 @@ setsRouter.get("/parts", async (req, res, next) => {
   }
 });
 
-setsRouter.get("/set-colors", async (req, res, next) => {
+setsRouter.get("/set-colors", verificarToken, async (req, res, next) => {
   try {
     const { set_num } = req.query;
 
@@ -60,7 +61,7 @@ setsRouter.get("/set-colors", async (req, res, next) => {
   }
 });
 
-setsRouter.get("/minifigs", async (req, res, next) => {
+setsRouter.get("/minifigs", verificarToken, async (req, res, next) => {
   try {
     const { set_num, page = 1, page_size = 10 } = req.query;
 
@@ -79,7 +80,7 @@ setsRouter.get("/minifigs", async (req, res, next) => {
   }
 });
 
-setsRouter.get("/quantity-part", async (req, res, next) => {
+setsRouter.get("/quantity-part", verificarToken, async (req, res, next) => {
   try {
     const { set_num, element_id } = req.query;
 
@@ -99,7 +100,7 @@ setsRouter.get("/quantity-part", async (req, res, next) => {
   }
 });
 
-setsRouter.get("/instructions", async (req, res, next) => {
+setsRouter.get("/instructions", verificarToken, async (req, res, next) => {
   try {
     const { set_num } = req.query;
 
@@ -120,7 +121,7 @@ setsRouter.get("/instructions", async (req, res, next) => {
   }
 });
 
-setsRouter.put("/create", async (req, res, next) => {
+setsRouter.put("/create", verificarToken, async (req, res, next) => {
   try {
     const body = req.body;
 

@@ -1,9 +1,10 @@
 import { Router } from "express";
 import { PartsController } from "../controllers/parts.controller.js";
+import { verificarToken } from "../middleware/validationToken.js";
 
 const partsRouter = Router();
 
-partsRouter.get("/colors", async (req, res, next) => {
+partsRouter.get("/colors", verificarToken, async (req, res, next) => {
   try {
     const { part_num, page = 1, page_size = 10, color_id = null } = req.query;
 
@@ -23,7 +24,7 @@ partsRouter.get("/colors", async (req, res, next) => {
   }
 });
 
-partsRouter.get("/sets", async (req, res, next) => {
+partsRouter.get("/sets", verificarToken, async (req, res, next) => {
   try {
     const {
       part_num,

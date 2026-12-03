@@ -1,9 +1,10 @@
 import { Router } from "express";
 import { ColorsController } from "../controllers/colors.controller.js";
+import { verificarToken } from "../middleware/validationToken.js";
 
 const colorsRouter = Router();
 
-colorsRouter.get("/", async (req, res, next) => {
+colorsRouter.get("/", verificarToken, async (req, res, next) => {
   try {
     const colors = await ColorsController.getColors();
     return res.status(200).json(colors);
@@ -12,7 +13,7 @@ colorsRouter.get("/", async (req, res, next) => {
   }
 });
 
-colorsRouter.get("/color", async (req, res, next) => {
+colorsRouter.get("/color", verificarToken, async (req, res, next) => {
   try {
     const { color_id } = req.query;
 
