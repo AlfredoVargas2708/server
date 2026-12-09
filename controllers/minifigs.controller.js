@@ -2,6 +2,7 @@ import axios from "axios";
 import { PartCategoriesController } from "./part_categories.controller.js";
 import { getPropByString, normalizeMinifigSet, normalizeSet } from "../utils/getNestesValue.js";
 import { SetsController } from "./sets.controller.js";
+import { translateWordList } from "../utils/translate.js";
 
 const URL = process.env.REBRICKABLE_API_URL || "";
 const KEY = process.env.REBRICKABLE_API_KEY || "";
@@ -18,7 +19,7 @@ const fieldsToSend = [
 ];
 
 export const MinifigsController = {
-  async getMinifig(set_num) {
+  async getMinifig(set_num, targetLang = "es") {
     const { data } = await axios.get(
       `${URL}/minifigs/${normalizeMinifigSet(set_num)}`,
       {
@@ -28,10 +29,21 @@ export const MinifigsController = {
       },
     );
 
-    return { ...data, num_pieces: data.num_parts };
+    // Traducir nombre de minifig
+    const translationsMap = await translateWordList({
+      words: [data.name],
+      targetLang,
+      sourceLang: "en",
+    });
+
+    return {
+      ...data,
+      num_pieces: data.num_parts,
+      name_translated: translationsMap.get(data.name) ?? data.name,
+    };
   },
 
-  async getMinifigParts(set_num, page, page_size) {
+  async getMinifigParts(set_num, page, page_size, targetLang = "es") {
     const { data: partsData } = await axios.get(
       `${URL}/minifigs/${normalizeMinifigSet(set_num)}/parts`,
       {
@@ -49,14 +61,30 @@ export const MinifigsController = {
     const partCatMap = new Map();
 
     const results = await Promise.allSettled(
-      partCatIds.map((id) => PartCategoriesController.getPartCategory(id)),
+      partCatIds.map((id) => PartCategoriesController.getPartCategory(id, targetLang)),
     );
 
     results.forEach((result, index) => {
       if (result.status === "fulfilled") {
         const partCatId = partCatIds[index];
-        partCatMap.set(partCatId, result.value.name);
+        partCatMap.set(partCatId, result.value.name_translated ?? result.value.name);
       }
+    });
+
+    // Recopilar nombres de elementos y colores para traducir
+    const elementNames = partsData.results
+      .map((r) => r.part.name)
+      .filter((name) => typeof name === "string" && name.trim().length > 0);
+
+    const colorNames = partsData.results
+      .map((r) => r.color.name)
+      .filter((name) => typeof name === "string" && name.trim().length > 0);
+
+    const allNames = [...new Set([...elementNames, ...colorNames])];
+    const translationsMap = await translateWordList({
+      words: allNames,
+      targetLang,
+      sourceLang: "en",
     });
 
     const data = new Object();
@@ -70,6 +98,8 @@ export const MinifigsController = {
 
         return {
           ...data,
+          element_name: translationsMap.get(data.element_name) ?? data.element_name,
+          color_name: translationsMap.get(data.color_name) ?? data.color_name,
           part_cat_name: partCatMap.get(data.part_cat_id),
         };
       }),
@@ -126,6 +156,8 @@ export const MinifigsController = {
         set_num: normalizeSet(setData.set_num),
         theme_id: setData.theme_id,
         theme_name: setData.theme_name,
+        set_name_translated: setData.set_name_translated,
+        theme_name_translated: setData.theme_name_translated,
       };
     });
   },

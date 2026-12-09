@@ -1,5 +1,6 @@
 import axios from "axios";
 import CacheManager from "../utils/cacheManager.js";
+import { translateWordList } from "../utils/translate.js";
 
 const URL = process.env.REBRICKABLE_API_URL || "";
 const KEY = process.env.REBRICKABLE_API_KEY || "";
@@ -8,7 +9,7 @@ const KEY = process.env.REBRICKABLE_API_KEY || "";
 const colorCache = new CacheManager(10 * 60 * 1000);
 
 export const ColorsController = {
-  async getColors() {
+  async getColors(targetLang = "es") {
     const allColors = [];
     let page = 1;
     const page_size = 100;
@@ -42,20 +43,47 @@ export const ColorsController = {
       }
     }
 
+    // Traducir nombres de colores
+    const colorNames = allColors
+      .map((c) => c.name)
+      .filter((name) => typeof name === "string" && name.trim().length > 0);
+
+    const translationsMap = await translateWordList({
+      words: colorNames,
+      targetLang,
+      sourceLang: "en",
+    });
+
+    const translatedColors = allColors.map((color) => ({
+      ...color,
+      name_translated: translationsMap.get(color.name) ?? color.name,
+    }));
+
     return {
-      count: allColors.length,
-      results: allColors,
+      count: translatedColors.length,
+      results: translatedColors,
     };
   },
 
-  async getColor(color_id) {
+  async getColor(color_id, targetLang = "es") {
     return colorCache.getOrSet(color_id, async () => {
       const { data } = await axios.get(`${URL}/colors/${color_id}`, {
         headers: {
           Authorization: `key ${KEY}`,
         },
       });
-      return data;
+
+      // Traducir nombre del color
+      const translationsMap = await translateWordList({
+        words: [data.name],
+        targetLang,
+        sourceLang: "en",
+      });
+
+      return {
+        ...data,
+        name_translated: translationsMap.get(data.name) ?? data.name,
+      };
     });
   },
 };

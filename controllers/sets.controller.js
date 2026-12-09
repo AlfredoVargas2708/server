@@ -6,6 +6,7 @@ import { MinifigsController } from "./minifigs.controller.js";
 import CacheManager from "../utils/cacheManager.js";
 import { LegoSet, sequelize, Theme } from "../database/models.js";
 import { ensure, splitBody } from "../utils/database.utils.js";
+import { translateWordList } from "../utils/translate.js";
 
 const URL = process.env.REBRICKABLE_API_URL || "";
 const KEY = process.env.REBRICKABLE_API_KEY || "";
@@ -84,6 +85,15 @@ const fieldsToSend = [
   { field: "part_cat_id", objetcField: "part.part_cat_id" },
 ];
 
+const fieldsToTranslate = ["name"];
+
+function extractValuesToTranslate(obj, fields = fieldsToTranslate) {
+  return fields
+    .map((field) => obj[field])
+    .filter((value) => typeof value === "string" && value.trim().length > 0)
+    .map((value) => value.trim());
+}
+
 /**
  * Filtra y limpia el array de instrucciones devuelto por getInstructions2 de Brickset.
  * @param {Array<{URL: string, description: string}>} instructions
@@ -123,7 +133,7 @@ function filtrarInstruccionesLego(instructions) {
       const total = bookMatch[2] ? parseInt(bookMatch[2], 10) : 1;
       return { actual, total };
     }
-    
+
     // Si no encuentra BOOK, intentar con PAGE
     const pageMatch = item.description.match(/PAGE\s+(\d+)(?:\/(\d+))?/i);
     if (pageMatch) {
@@ -131,14 +141,14 @@ function filtrarInstruccionesLego(instructions) {
       const total = pageMatch[2] ? parseInt(pageMatch[2], 10) : 1;
       return { actual, total };
     }
-    
+
     // Fallback: buscar cualquier patrón "X/Y" (antiguo comportamiento)
     const matches = [...item.description.matchAll(/(\d+)\/(\d+)/g)];
     const last = matches.at(-1);
     if (last) {
       return { actual: parseInt(last[1], 10), total: parseInt(last[2], 10) };
     }
-    
+
     return null;
   };
 
@@ -169,7 +179,7 @@ function filtrarInstruccionesLego(instructions) {
 }
 
 export const SetsController = {
-  async getSet(set_num) {
+  async getSet(set_num, targetLang = "es") {
     const normalizedSet = normalizeSet(set_num);
     const setData = await setsCache.getOrSet(
       JSON.stringify(["set", normalizedSet]),
@@ -179,6 +189,31 @@ export const SetsController = {
             Authorization: `key ${KEY}`,
           },
         });
+
+        // 1. Obtener solo los valores de los campos indicados
+        const valuesToTranslate = extractValuesToTranslate(
+          data,
+          fieldsToTranslate,
+        );
+
+        console.log("📌 Valores a traducir:", valuesToTranslate);
+
+        // 2. Traducir usando tu función con caché y lotes de DeepL
+        const translationsMap = await translateWordList({
+          words: valuesToTranslate,
+          targetLang,
+          sourceLang: "en",
+        });
+
+        // 3. Asignar traducciones (puedes sobrescribir o guardar en campos *_translated)
+        for (const field of fieldsToTranslate) {
+          const originalValue = data[field];
+          if (typeof originalValue === "string" && originalValue.trim()) {
+            const clean = originalValue.trim();
+            data[field] = translationsMap.get(clean) ?? originalValue;
+          }
+        }
+
         return data;
       },
     );
@@ -187,8 +222,8 @@ export const SetsController = {
 
     return {
       ...setData,
-      set_num: normalizeSet(setData.set_num),
       theme_name: theme.name,
+      set_num: normalizeSet(setData.set_num),
       num_pieces: setData.num_parts,
     };
   },
@@ -200,6 +235,7 @@ export const SetsController = {
     color_id,
     part_cat_id,
     element_id,
+    targetLang = "es",
   ) {
     const normalizedSet = normalizeSet(set_num);
     const pageNumber = Math.max(parseInt(page, 10) || 1, 1);
@@ -267,15 +303,31 @@ export const SetsController = {
 
       const partCatMap = new Map();
 
-      const results = await Promise.allSettled(
-        partCatIds.map((id) => PartCategoriesController.getPartCategory(id)),
+      const catResults = await Promise.allSettled(
+        partCatIds.map((id) => PartCategoriesController.getPartCategory(id, targetLang)),
       );
 
-      results.forEach((result, index) => {
+      catResults.forEach((result, index) => {
         if (result.status === "fulfilled") {
           const partCatId = partCatIds[index];
-          partCatMap.set(partCatId, result.value.name);
+          partCatMap.set(partCatId, result.value.name_translated ?? result.value.name);
         }
+      });
+
+      // Recopilar nombres de elementos y colores para traducir
+      const elementNames = filteredParts
+        .map((p) => p.part.name)
+        .filter((name) => typeof name === "string" && name.trim().length > 0);
+
+      const colorNames = filteredParts
+        .map((p) => p.color.name)
+        .filter((name) => typeof name === "string" && name.trim().length > 0);
+
+      const allNames = [...new Set([...elementNames, ...colorNames])];
+      const translationsMap = await translateWordList({
+        words: allNames,
+        targetLang,
+        sourceLang: "en",
       });
 
       // Aplicar paginación
@@ -293,6 +345,8 @@ export const SetsController = {
 
           return {
             ...data,
+            element_name: translationsMap.get(data.element_name) ?? data.element_name,
+            color_name: translationsMap.get(data.color_name) ?? data.color_name,
             part_cat_name: partCatMap.get(data.part_cat_id),
           };
         }),
@@ -319,15 +373,31 @@ export const SetsController = {
 
     const partCatMap = new Map();
 
-    const results = await Promise.allSettled(
-      partCatIds.map((id) => PartCategoriesController.getPartCategory(id)),
+    const catResults = await Promise.allSettled(
+      partCatIds.map((id) => PartCategoriesController.getPartCategory(id, targetLang)),
     );
 
-    results.forEach((result, index) => {
+    catResults.forEach((result, index) => {
       if (result.status === "fulfilled") {
         const partCatId = partCatIds[index];
-        partCatMap.set(partCatId, result.value.name);
+        partCatMap.set(partCatId, result.value.name_translated ?? result.value.name);
       }
+    });
+
+    // Recopilar nombres de elementos y colores para traducir
+    const elementNames = setData.results
+      .map((p) => p.part.name)
+      .filter((name) => typeof name === "string" && name.trim().length > 0);
+
+    const colorNames = setData.results
+      .map((p) => p.color.name)
+      .filter((name) => typeof name === "string" && name.trim().length > 0);
+
+    const allNames = [...new Set([...elementNames, ...colorNames])];
+    const translationsMap = await translateWordList({
+      words: allNames,
+      targetLang,
+      sourceLang: "en",
     });
 
     const data = new Object();
@@ -341,6 +411,8 @@ export const SetsController = {
 
         return {
           ...data,
+          element_name: translationsMap.get(data.element_name) ?? data.element_name,
+          color_name: translationsMap.get(data.color_name) ?? data.color_name,
           part_cat_name: partCatMap.get(data.part_cat_id),
         };
       }),
@@ -399,7 +471,7 @@ export const SetsController = {
     return colors;
   },
 
-  async getSetMinifigs(set_num, page, page_size) {
+  async getSetMinifigs(set_num, page, page_size, targetLang = "es") {
     const normalizedSet = normalizeSet(set_num);
     const minifigsData = await setsCache.getOrSet(
       JSON.stringify(["minifigs", normalizedSet, page, page_size]),
