@@ -85,7 +85,7 @@ const Operation = sequelize.define(
       autoIncrement: true,
     },
     task: { type: DataTypes.INTEGER, allowNull: false },
-    set_num: { type: DataTypes.STRING(20), allowNull: false },
+    set_num: { type: DataTypes.STRING(20), allowNull: true },
     element_id: { type: DataTypes.STRING(20), allowNull: false },
     pedido: { type: DataTypes.BOOLEAN, allowNull: false },
     completo: { type: DataTypes.BOOLEAN, allowNull: false },

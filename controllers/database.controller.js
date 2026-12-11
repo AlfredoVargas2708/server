@@ -258,7 +258,7 @@ export const DatabaseController = {
       const editable = UPDATE_FIELDS.includes(field) || Model;
       if (!editable) throw new Error(`El campo "${field}" no es editable`);
 
-      if (Model) {
+      if (Model && !(field === "set_num" && value === null)) {
         const exists = await Model.findByPk(value, { transaction: t });
         if (!exists) throw new Error(`${field} "${value}" no existe`);
       }
