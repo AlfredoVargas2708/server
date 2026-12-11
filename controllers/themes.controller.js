@@ -1,6 +1,5 @@
 import axios from "axios";
 import CacheManager from "../utils/cacheManager.js";
-import { translateWordList } from "../utils/translate.js";
 
 const URL =
   process.env.REBRICKABLE_API_URL || "https://rebrickable.com/api/v3/lego";
@@ -94,30 +93,14 @@ export const ThemesController = {
 
         const allThemes = [...themesByName.values()];
 
-        // Traducir nombres de temas
-        const themeNames = allThemes
-          .map((t) => t.name)
-          .filter((name) => typeof name === "string" && name.trim().length > 0);
-
-        const translationsMap = await translateWordList({
-          words: themeNames,
-          targetLang: "es",
-          sourceLang: "en",
-        });
-
-        const translatedThemes = allThemes.map((theme) => ({
-          ...theme,
-          name_translated: translationsMap.get(theme.name) ?? theme.name,
-        }));
-
         allThemesCache.set(THEMES_CACHE_KEY, {
-          data: translatedThemes,
-          byId: new Map(translatedThemes.map((t) => [t.id, t])),
+          data: allThemes,
+          byId: new Map(allThemes.map((t) => [t.id, t])),
         });
 
         return {
-          count: translatedThemes.length,
-          results: translatedThemes,
+          count: allThemes.length,
+          results: allThemes,
         };
       } finally {
         inFlightAllThemesPromise = null;
@@ -127,7 +110,7 @@ export const ThemesController = {
     return inFlightAllThemesPromise;
   },
 
-  async getTheme(theme_id, targetLang = "es") {
+  async getTheme(theme_id) {
     const id = Number(theme_id);
 
     // Aseguramos tener el catálogo completo en caché (1 sola petición total)
@@ -142,18 +125,7 @@ export const ThemesController = {
 
     // Fallback por si el ID no estaba en el listado general
     if (!theme) {
-      const rawTheme = await fetchWithRetry(`/themes/${id}/`);
-
-      const translationsMap = await translateWordList({
-        words: [rawTheme.name],
-        targetLang,
-        sourceLang: "en",
-      });
-
-      theme = {
-        ...rawTheme,
-        name_translated: translationsMap.get(rawTheme.name) ?? rawTheme.name,
-      };
+      theme = await fetchWithRetry(`/themes/${id}/`);
 
       cachedThemes.byId.set(id, theme);
     }
@@ -163,21 +135,9 @@ export const ThemesController = {
       let parentTheme = cachedThemes.byId.get(theme.parent_id);
 
       if (!parentTheme) {
-        const rawParentTheme = await fetchWithRetry(
+        parentTheme = await fetchWithRetry(
           `/themes/${theme.parent_id}/`,
         );
-
-        const translationsMap = await translateWordList({
-          words: [rawParentTheme.name],
-          targetLang,
-          sourceLang: "en",
-        });
-
-        parentTheme = {
-          ...rawParentTheme,
-          name_translated:
-            translationsMap.get(rawParentTheme.name) ?? rawParentTheme.name,
-        };
 
         cachedThemes.byId.set(theme.parent_id, parentTheme);
       }

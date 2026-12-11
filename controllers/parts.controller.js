@@ -3,7 +3,6 @@ import { ThemesController } from "./themes.controller.js";
 import { ColorsController } from "./colors.controller.js";
 import CacheManager from "../utils/cacheManager.js";
 import { normalizeSet } from "../utils/getNestesValue.js";
-import { translateWordList } from "../utils/translate.js";
 
 const URL = process.env.REBRICKABLE_API_URL || "";
 const KEY = process.env.REBRICKABLE_API_KEY || "";
@@ -173,7 +172,7 @@ export const PartsController = {
     };
   },
 
-  async _enrichColorResults(colorResults, targetLang = "es") {
+  async _enrichColorResults(colorResults) {
     const colorIds = colorResults.map((color) => color.color_id);
 
     const colorMap = new Map();
@@ -188,7 +187,7 @@ export const PartsController = {
       batches.push(
         Promise.all(
           batch.map((id) =>
-            ColorsController.getColor(id, targetLang)
+            ColorsController.getColor(id)
               .then((colorData) => ({ id, data: colorData, error: null }))
               .catch((error) => ({ id, data: null, error })),
           ),
@@ -215,7 +214,7 @@ export const PartsController = {
 
       return {
         ...mappedData,
-        color_name: (colorData?.name_translated ?? colorData?.name) || null,
+        color_name: colorData?.name || null,
         color_rgb: colorData?.rgb || null,
       };
     });
@@ -284,14 +283,14 @@ export const PartsController = {
     };
   },
 
-  async _enrichThemeResults(setResults, targetLang = "es") {
+  async _enrichThemeResults(setResults) {
     const themeIds = [...new Set(setResults.map((set) => set.theme_id))];
 
     const themeMap = new Map();
 
     const results = await Promise.all(
       themeIds.map((id) =>
-        ThemesController.getTheme(id, targetLang)
+        ThemesController.getTheme(id)
           .then((themeData) => ({ id, data: themeData, error: null }))
           .catch((error) => ({ id, data: null, error })),
       ),
@@ -309,7 +308,7 @@ export const PartsController = {
 
       return {
         ...result,
-        theme_name: themeData?.name_translated ?? themeData?.name,
+        theme_name: themeData?.name,
       };
     });
   },

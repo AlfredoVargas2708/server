@@ -10,7 +10,6 @@ import {
   sequelize,
 } from "../database/models.js";
 import { ensure, splitBody } from "../utils/database.utils.js";
-import { translateWordList } from "../utils/translate.js";
 
 const URL = process.env.REBRICKABLE_API_URL || "";
 const KEY = process.env.REBRICKABLE_API_KEY || "";
@@ -28,17 +27,8 @@ const fieldsToSend = [
   { field: "part_url", objetcField: "part.part_url" },
 ];
 
-const fieldsToTranslate = ["color_name", "element_name", "part_cat_name"];
-
-function extractValuesToTranslate(obj, fields = fieldsToTranslate) {
-  return fields
-    .map((field) => obj[field])
-    .filter((value) => typeof value === "string" && value.trim().length > 0)
-    .map((value) => value.trim());
-}
-
 export const ElementsController = {
-  async getElement(element_id, targetLang = "es") {
+  async getElement(element_id) {
     return elementCache.getOrSet(element_id, async () => {
       const { data: elementData } = await axios.get(
         `${URL}/elements/${element_id}`,
@@ -60,28 +50,6 @@ export const ElementsController = {
       );
 
       data["part_cat_name"] = partCat?.name;
-
-      // 1. Obtener solo los valores de los campos indicados
-      const valuesToTranslate = extractValuesToTranslate(
-        data,
-        fieldsToTranslate,
-      );
-
-      // 2. Traducir usando tu función con caché y lotes de DeepL
-      const translationsMap = await translateWordList({
-        words: valuesToTranslate,
-        targetLang,
-        sourceLang: "en",
-      });
-
-      // 3. Asignar traducciones (puedes sobrescribir o guardar en campos *_translated)
-      for (const field of fieldsToTranslate) {
-        const originalValue = data[field];
-        if (typeof originalValue === "string" && originalValue.trim()) {
-          const clean = originalValue.trim();
-          data[field] = translationsMap.get(clean) ?? originalValue;
-        }
-      }
 
       return data;
     });
