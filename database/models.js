@@ -63,7 +63,7 @@ const LegoSet = sequelize.define(
   "LegoSet",
   {
     set_num: { type: DataTypes.STRING(20), allowNull: true, primaryKey: true },
-    name: { type: DataTypes.STRING(255), allowNull: false },
+    name: { type: DataTypes.STRING(255), allowNull: true },
     year: { type: DataTypes.SMALLINT },
     theme_id: { type: DataTypes.INTEGER },
     num_parts: { type: DataTypes.INTEGER },
