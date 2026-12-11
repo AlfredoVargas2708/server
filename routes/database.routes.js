@@ -85,7 +85,7 @@ databaseRouter.put("/edit-operation/:id", verificarToken, async (req, res, next)
     const { id } = req.params;
     const { field, value } = req.body;
 
-    if (!field || !value)
+    if (!field)
       return res
         .status(400)
         .json({ error: "Faltan los campos de field y/o value" });
